@@ -111,3 +111,43 @@ See [ASSIGNMENT.md](./ASSIGNMENT.md) for full submission requirements. At minimu
 - **Bug report** — what you found, where in the code, and why it's a bug (not just symptoms)
 - **At least one fix** — with a note on your approach
 - **`PATCH /tasks/:id/assign` implementation** — plus a short explanation of any design decisions (validation, edge cases, etc.)
+
+
+---
+
+## Day 1 — Testing
+
+### Test Suite
+
+Two test files were added:
+
+- `task-api/tests/taskService.test.js` — unit tests for the task service
+- `task-api/tests/tasks.test.js` — integration tests for the API routes using Supertest
+
+The test suite covers the happy path for all existing endpoints along with validation and not-found edge cases.
+
+### Test Results
+
+```text
+Test Suites: 1 failed, 1 passed, 2 total
+Tests:       3 failed, 38 passed, 41 total
+```
+
+The three failing tests intentionally expose bugs in the existing implementation. These bugs were not fixed during Day 1.
+
+### Test Coverage
+
+Coverage was generated using:
+
+```bash
+npm run coverage
+```
+
+| Metric | Coverage |
+|---|---:|
+| Statements | 94.77% |
+| Branches | 86.66% |
+| Functions | 92.30% |
+| Lines | 94.26% |
+
+Overall statement coverage is **94.77%**, exceeding the assignment's 80% target.
