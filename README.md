@@ -151,3 +151,74 @@ npm run coverage
 | Lines | 94.26% |
 
 Overall statement coverage is **94.77%**, exceeding the assignment's 80% target.
+
+---
+
+## Day 2 — Bug Fix
+
+### Fixed Bug: Pagination Offset
+
+The pagination bug was fixed in `src/services/taskService.js`.
+
+The original implementation calculated the offset as:
+
+```js
+const offset = page * limit;
+```
+
+For 1-indexed pages, this caused page 1 to skip the first `limit` tasks.
+
+The calculation was changed to:
+
+```js
+const offset = (page - 1) * limit;
+```
+
+This correctly returns the expected tasks for each page.
+
+---
+
+## Day 2 — New Feature
+
+### PATCH /tasks/:id/assign
+
+Added the new task assignment endpoint:
+
+```text
+PATCH /tasks/:id/assign
+```
+
+Request body:
+
+```json
+{
+  "assignee": "Asim"
+}
+```
+
+### Behavior
+
+- Returns `200` with the updated task when assignment succeeds.
+- Returns `400` when `assignee` is missing, not a string, empty, or whitespace-only.
+- Returns `404` when the task does not exist.
+- Allows reassignment when a task already has an assignee.
+
+### Design Decision
+
+I chose to allow reassignment because assigning a task can also be treated as updating its current assignee. This keeps the endpoint simple while allowing an existing assignment to be changed explicitly.
+
+---
+
+## Submission Notes
+
+### What I'd Test Next
+
+With more time, I would add tests for additional pagination boundary conditions, more invalid request payloads, and interactions between task updates, completion, overdue calculations, and assignment behavior. I would also add tests for unexpected internal errors and error-handling middleware.
+
+### What Surprised Me
+
+The most surprising part of the codebase was that the existing API contained multiple behavioral issues despite being relatively small. The tests exposed an incorrect pagination offset and substring-based status filtering that were not immediately obvious from the API surface.
+
+### Questions Before Shipping to Production
+
+Before shipping, I would clarify the expected pagination semantics, whether tasks should be allowed to be reassigned after being assigned, whether task status and priority transitions have additional business rules, and what the expected behavior should be for unexpected service or internal errors.

@@ -108,12 +108,9 @@ describe('getPaginated', () => {
     }
   });
 
-  // POSSIBLE BUG - do not fix (Day 1 scope):
-  // getPaginated() computes offset as `page * limit`. For 1-indexed
-  // pages (as used by the route, which defaults page to 1), this skips
-  // the first `limit` results instead of returning them. A correct
-  // 1-indexed implementation would use `(page - 1) * limit`. Left
-  // failing to document the behavior discovered by this test.
+  // Bug fix (Day 2, see BUGS.md #1): getPaginated() previously computed
+  // offset as `page * limit`, which skipped the first page of results
+  // entirely for 1-indexed pages. Fixed to `(page - 1) * limit`.
   test('first page (page=1) returns the first `limit` tasks', () => {
     const result = taskService.getPaginated(1, 10);
 
@@ -122,18 +119,35 @@ describe('getPaginated', () => {
     expect(result[9].title).toBe('Task 10');
   });
 
-  test('returns a different slice for another page', () => {
+  test('returns the next slice for page 2', () => {
     const page1 = taskService.getPaginated(1, 10);
     const page2 = taskService.getPaginated(2, 10);
 
     expect(page2).toHaveLength(10);
+    expect(page2[0].title).toBe('Task 11');
+    expect(page2[9].title).toBe('Task 20');
     expect(page2).not.toEqual(page1);
+  });
+
+  test('last page returns the remaining partial slice', () => {
+    const page3 = taskService.getPaginated(3, 10);
+
+    expect(page3).toHaveLength(5);
+    expect(page3[0].title).toBe('Task 21');
+    expect(page3[4].title).toBe('Task 25');
   });
 
   test('returns an empty array when requesting a page beyond available data', () => {
     const result = taskService.getPaginated(100, 10);
 
     expect(result).toEqual([]);
+  });
+
+  test('treats page 0 or negative page numbers as page 1', () => {
+    const page1 = taskService.getPaginated(1, 10);
+    const pageZero = taskService.getPaginated(0, 10);
+
+    expect(pageZero).toEqual(page1);
   });
 });
 
@@ -228,6 +242,32 @@ describe('remove', () => {
     const result = taskService.remove('does-not-exist');
 
     expect(result).toBe(false);
+  });
+});
+
+describe('assignTask', () => {
+  test('sets the assignee on an existing task', () => {
+    const created = taskService.create({ title: 'To assign' });
+
+    const assigned = taskService.assignTask(created.id, 'Alex');
+
+    expect(assigned.assignee).toBe('Alex');
+    expect(taskService.findById(created.id).assignee).toBe('Alex');
+  });
+
+  test('overwrites an existing assignee on reassignment', () => {
+    const created = taskService.create({ title: 'To reassign' });
+    taskService.assignTask(created.id, 'Alex');
+
+    const reassigned = taskService.assignTask(created.id, 'Jordan');
+
+    expect(reassigned.assignee).toBe('Jordan');
+  });
+
+  test('returns null for a nonexistent task', () => {
+    const result = taskService.assignTask('does-not-exist', 'Alex');
+
+    expect(result).toBeNull();
   });
 });
 

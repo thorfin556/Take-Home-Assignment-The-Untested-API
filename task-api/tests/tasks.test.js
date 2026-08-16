@@ -167,6 +167,57 @@ describe('PATCH /tasks/:id/complete', () => {
   });
 });
 
+describe('PATCH /tasks/:id/assign', () => {
+  test('assigns a task to a given assignee', async () => {
+    const created = taskService.create({ title: 'To assign' });
+
+    const res = await request(app)
+      .patch(`/tasks/${created.id}/assign`)
+      .send({ assignee: 'Alex' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.assignee).toBe('Alex');
+  });
+
+  test('allows reassigning a task that already has an assignee', async () => {
+    const created = taskService.create({ title: 'To reassign' });
+    await request(app).patch(`/tasks/${created.id}/assign`).send({ assignee: 'Alex' });
+
+    const res = await request(app)
+      .patch(`/tasks/${created.id}/assign`)
+      .send({ assignee: 'Jordan' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.assignee).toBe('Jordan');
+  });
+
+  test('returns 404 for a nonexistent task', async () => {
+    const res = await request(app)
+      .patch('/tasks/does-not-exist/assign')
+      .send({ assignee: 'Alex' });
+
+    expect(res.status).toBe(404);
+  });
+
+  test('returns 400 when assignee is missing', async () => {
+    const created = taskService.create({ title: 'To assign' });
+
+    const res = await request(app).patch(`/tasks/${created.id}/assign`).send({});
+
+    expect(res.status).toBe(400);
+  });
+
+  test('returns 400 when assignee is an empty string', async () => {
+    const created = taskService.create({ title: 'To assign' });
+
+    const res = await request(app)
+      .patch(`/tasks/${created.id}/assign`)
+      .send({ assignee: '   ' });
+
+    expect(res.status).toBe(400);
+  });
+});
+
 describe('GET /tasks/stats', () => {
   test('returns counts by status and overdue count', async () => {
     taskService.create({ title: 'A', status: 'todo' });
